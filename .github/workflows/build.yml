@@ -1,0 +1,96 @@
+name: Build SynchroComp 5000
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUILD_TYPE: Release
+  ARTEFACTS: build/SynchroComp5000_artefacts/Release
+  PRODUCT: SynchroComp 5000
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-vst3
+            os: windows-2022
+            formats: VST3
+            cmake_extra: '-A x64'
+          - name: macos-au-vst3
+            os: macos-14
+            formats: 'AU;VST3'
+            # quoted: the ';' would otherwise end the bash command
+            cmake_extra: '"-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"'
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=${BUILD_TYPE}
+          "-DSC5K_FORMATS=${{ matrix.formats }}"
+          ${{ matrix.cmake_extra }}
+
+      - name: Build
+        run: cmake --build build --config ${BUILD_TYPE} --parallel 4
+
+      - name: Ad-hoc sign (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          codesign --force --deep --sign - "${ARTEFACTS}/AU/${PRODUCT}.component"
+          codesign --force --deep --sign - "${ARTEFACTS}/VST3/${PRODUCT}.vst3"
+
+      - name: Validate AU (auval)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "${ARTEFACTS}/AU/${PRODUCT}.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          auval -v aufx Sc5k Nptn
+
+      # Zip before upload: upload-artifact drops the executable bit inside bundles
+      - name: Package
+        run: |
+          mkdir -p dist
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            ditto -c -k --keepParent "${ARTEFACTS}/AU/${PRODUCT}.component" dist/SynchroComp5000-macOS-AU.zip
+            ditto -c -k --keepParent "${ARTEFACTS}/VST3/${PRODUCT}.vst3"    dist/SynchroComp5000-macOS-VST3.zip
+          else
+            7z a dist/SynchroComp5000-Windows-VST3.zip "./${ARTEFACTS}/VST3/${PRODUCT}.vst3"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SynchroComp5000-${{ matrix.name }}
+          path: dist/*.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
