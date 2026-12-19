@@ -52,7 +52,7 @@ public:
         g.setColour (th.ink);
         Fonts::drawTracked (g, label, { 0.0f, 0.0f, (float) getWidth(), 11.0f }, Fonts::display (8.5f), 0.1f, juce::Justification::centred);
 
-        const auto& active = showingAlt ? alt : main;
+        auto& active = showingAlt ? alt : main;
         const auto text = active.getTextFromValue (active.getValue());
         auto box = juce::Rectangle<float> (juce::jmax (54.0f, (float) getWidth() - 8.0f), 18.0f)
                        .withCentre ({ getWidth() * 0.5f, (float) (21 + size + 9) });
