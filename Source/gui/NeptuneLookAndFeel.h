@@ -10,8 +10,15 @@ class NeptuneLookAndFeel : public juce::LookAndFeel_V4
 public:
     NeptuneLookAndFeel();
 
-    void setTheme (const Theme& t) { theme = &t; }
+    void setTheme (const Theme& t);
     const Theme& getTheme() const  { return *theme; }
+
+    // Preset selector: an LCD window like the BPM readout
+    void drawComboBox (juce::Graphics&, int width, int height, bool isButtonDown,
+                       int buttonX, int buttonY, int buttonW, int buttonH, juce::ComboBox&) override;
+    juce::Font getComboBoxFont (juce::ComboBox&) override;
+    void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
+    juce::Font getPopupMenuFont() override;
 
     void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height, float sliderPos,
                            float rotaryStartAngle, float rotaryEndAngle, juce::Slider&) override;

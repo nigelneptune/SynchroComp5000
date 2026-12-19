@@ -12,11 +12,17 @@ namespace IDs
     inline constexpr const char* detFb      = "det_fb";
     inline constexpr const char* link       = "link";
     inline constexpr const char* atkSync    = "atk_sync";
-    inline constexpr const char* atkDiv     = "atk_div";
+    inline constexpr const char* atkGrid    = "atk_grid";   // v0.1.1: replaces atk_div
+    inline constexpr const char* atkFeel    = "atk_feel";   // v0.1.1: Straight / Triplet / Dotted
     inline constexpr const char* atkMs      = "atk_ms";
     inline constexpr const char* relSync    = "rel_sync";
-    inline constexpr const char* relDiv     = "rel_div";
+    inline constexpr const char* relGrid    = "rel_grid";   // v0.1.1: replaces rel_div
+    inline constexpr const char* relFeel    = "rel_feel";
     inline constexpr const char* relMs      = "rel_ms";
+
+    // Retired in v0.1.1, only read when migrating v0.1.0 sessions
+    inline constexpr const char* legacyAtkDiv = "atk_div";
+    inline constexpr const char* legacyRelDiv = "rel_div";
     inline constexpr const char* holdDiv    = "hold_div";
     inline constexpr const char* holdMs     = "hold_ms";
     inline constexpr const char* scHpf      = "sc_hpf";
@@ -37,17 +43,26 @@ namespace IDs
     inline constexpr const char* lecturerMode = "lecturerMode";
     inline constexpr const char* lessonSlot   = "lessonSlot";
     inline constexpr const char* uiScale      = "uiScale";
+    inline constexpr const char* presetIndex  = "presetIndex";
+    inline constexpr const char* stateVersion = "stateVersion";
 }
 
 namespace Tables
 {
-    // Attack divisions (beats, quarter note = 1)
-    inline const juce::StringArray attackNames { "1/64T", "1/64", "1/32T", "1/32", "1/16T", "1/16", "1/8T", "1/8", "1/4T", "1/4", "1/2" };
-    inline constexpr std::array<double, 11> attackBeats { 1.0 / 24, 1.0 / 16, 1.0 / 12, 1.0 / 8, 1.0 / 6, 1.0 / 4, 1.0 / 3, 1.0 / 2, 2.0 / 3, 1.0, 2.0 };
+    // Sync grids: the straight note value. Triplet / Dotted is a separate "feel" choice.
+    // Beats are quarter notes (1/4 = 1). Sorted short to long so the knob turns longer clockwise.
+    inline const juce::StringArray attackGridNames { "1/128", "1/64", "1/32", "1/16", "1/8", "1/4", "1/2" };
+    inline constexpr std::array<double, 7> attackGridBeats { 1.0 / 32, 1.0 / 16, 1.0 / 8, 0.25, 0.5, 1.0, 2.0 };
 
-    // Release divisions, sorted by length
-    inline const juce::StringArray releaseNames { "1/16", "1/8T", "1/16D", "1/8", "1/4T", "1/8D", "1/4", "1/4D", "1/2", "1 Bar", "2 Bars", "4 Bars" };
-    inline constexpr std::array<double, 12> releaseBeats { 0.25, 1.0 / 3, 0.375, 0.5, 2.0 / 3, 0.75, 1.0, 1.5, 2.0, 4.0, 8.0, 16.0 };
+    // "Bar" entries are multiplied by the host's beats-per-bar / 4
+    inline const juce::StringArray releaseGridNames { "1/128", "1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "1 Bar", "2 Bars", "4 Bars" };
+    inline constexpr std::array<double, 10> releaseGridBeats { 1.0 / 32, 1.0 / 16, 1.0 / 8, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0 };
+
+    inline const juce::StringArray feelNames      { "Straight", "Triplet", "Dotted" };
+    inline const juce::StringArray feelShortNames { "STR", "T", "D" };
+    inline constexpr std::array<double, 3> feelFactor { 1.0, 2.0 / 3.0, 1.5 };
+    inline constexpr std::array<const char*, 3> feelSuffix { "", " T", " D" };
+    inline constexpr int feelStraight = 0, feelTriplet = 1, feelDotted = 2;
 
     // Hold divisions ("Bar" values are multiplied by the host's beats-per-bar)
     inline const juce::StringArray holdNames { "Off", "1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "1 Bar", "2 Bars", "4 Bars", "8 Bars" };

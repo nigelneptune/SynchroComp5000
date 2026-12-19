@@ -13,6 +13,7 @@ class Saturator
 public:
     void prepare (double oversampledRate);
     void reset();
+    void sanitize() noexcept;
     void setMode (int newMode) noexcept;
 
     // xs: one frame (one sample per channel). driveLin: saturator drive gain.

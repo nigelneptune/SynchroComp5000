@@ -27,6 +27,17 @@ void FetEngine::reset()
     allIn = targetAllIn;
 }
 
+void FetEngine::sanitize() noexcept
+{
+    for (auto& s : state)
+        if (! std::isfinite (s.grDb) || ! std::isfinite (s.sustain))
+            s = {};
+    if (! std::isfinite (ratio) || ! std::isfinite (knee) || ! std::isfinite (allIn))
+    {
+        ratio = targetRatio; knee = targetKnee; allIn = targetAllIn;
+    }
+}
+
 void FetEngine::setRatioIndex (int index) noexcept
 {
     index = juce::jlimit (0, 4, index);
@@ -83,7 +94,8 @@ float FetEngine::processFrame (const float* det, int numCh, float fbBlend, float
     {
         auto& st = state[(size_t) c];
         const float lvl = link * peak + (1.0f - link) * std::abs (det[c]);
-        const float x = 20.0f * std::log10 (juce::jmax (lvl, 1.0e-6f));
+        // Non-finite detector input is treated as silence; level is capped at +60 dBFS
+        const float x = std::isfinite (lvl) ? 20.0f * std::log10 (juce::jlimit (1.0e-6f, 1000.0f, lvl)) : -120.0f;
 
         float d = 0.0f;
         const float provisional = staticCurve (x - fb * st.grDb, s, d);
@@ -105,11 +117,20 @@ float FetEngine::processFrame (const float* det, int numCh, float fbBlend, float
                 float der = 0.0f;
                 const float gs = staticCurve (x - fb * g, s, der);
                 const float f  = g - a * prev - (1.0f - a) * gs;
-                const float fp = 1.0f + (1.0f - a) * fb * der;
+                const float fp = 1.0f + (1.0f - a) * fb * der;   // always >= 1, never divides by ~0
                 g -= f / fp;
             }
 
-            st.grDb = juce::jlimit (0.0f, 60.0f, g);
+            // Guardrail: the true root always lies in [a*prev, a*prev + (1-a)*curve(x)]
+            // (the curve is >= 0 and feedback can only lower the detector level).
+            // Clamping to that bracket means an unconverged Newton step can never
+            // overshoot, ring or run away, at any ratio, drive or sample rate.
+            float unused = 0.0f;
+            const float lo = a * prev;
+            const float hi = lo + (1.0f - a) * staticCurve (x, s, unused);
+            g = std::isfinite (g) ? juce::jlimit (lo, juce::jmax (lo, hi), g) : prev;
+
+            st.grDb = juce::jlimit (0.0f, maxGrDb, g);
 
             if (attacking)
                 st.holdLeft = env.hold();

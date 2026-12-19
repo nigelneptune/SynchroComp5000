@@ -4,7 +4,8 @@
 
 class SynchroCompProcessor;
 
-// Lecturer mode: 4 guided lessons + Compressed / Dry / Delta listen buttons.
+// Lecturer mode: 4 guided lessons, Compressed / Dry / Delta listen buttons,
+// and a standing ear/speaker-safety warning about hot sample-pack sources.
 class LessonPanel : public juce::Component
 {
 public:

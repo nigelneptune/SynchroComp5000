@@ -19,8 +19,15 @@ public:
 
     void prepare (double sampleRate) { fs = sampleRate; setTimes (0.0002, 0.0, 0.3); }
 
+    // Changing times only changes coefficients; the GR state itself is continuous,
+    // so switching sync divisions or feels mid-note cannot step the gain.
     void setTimes (double attackSec, double holdSec, double releaseSec) noexcept
     {
+        // Bounds keep every coefficient sane even with odd host tempos (e.g. 999 BPM or 5 BPM)
+        attackSec  = juce::jlimit (1.0e-5, 2.0, attackSec);
+        releaseSec = juce::jlimit (0.005, 30.0, releaseSec);
+        holdSec    = juce::jlimit (0.0, 60.0, holdSec);
+
         attackCoef  = coefFor (attackSec);
         releaseFast = coefFor (releaseSec);
         releaseSlow = coefFor (releaseSec * 4.0);

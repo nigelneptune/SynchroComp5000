@@ -38,12 +38,18 @@ Source/
                       Saturator, Crusher, LatencyDelay, GrFifo
   gui/                Theme, NeptuneLookAndFeel, Controls (Knob, ChoiceGroup,
                       ToggleKey), Faceplate, GrMeter, GrTraceView, LessonPanel
-  presets/            4 Lecturer-mode lessons
+  presets/            10-preset factory bank (4 are Lecturer-mode lessons)
 ```
 
-## Known gaps in v1 beta
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version, including state-migration notes.
 
-- Not yet compiled or run: needs a first CI build, then a pass in a DAW and with pluginval.
+## Ear and speaker safety
+
+Sample-pack loops are often mastered very hot. Before loading a lesson or a heavy preset, pull the **clip gain / pre-gain** of the source down (about 12 dB), not just the track fader: the fader comes after the plugin and doesn't change what the compressor and saturator are driven with. The **SRC** meter's **HOT** lamp lights when the source itself peaks above −1 dBFS; the **OUT** meter's **CLIP** lamp lights above 0 dBFS. Click a lamp to clear it.
+
+## Known gaps
+
+- Not yet run through pluginval; tested by hand in Cubase Elements only.
 - No auto level-match on the Dry button in Lecturer mode.
 - No external sidechain input.
 - macOS builds are ad-hoc signed only; notarization needs an Apple Developer ID.

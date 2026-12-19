@@ -39,16 +39,20 @@ private:
     Knob bitsKnob, rateKnob, toneKnob, crushMixKnob;
 
     ChoiceGroup ratioGroup, satModeGroup;
+    ChoiceGroup atkFeelGroup, relFeelGroup;       // Straight / Triplet / Dotted, separate from the grid knob
     ToggleKey atkSyncKey, relSyncKey, scListenKey;
+    juce::ComboBox presetBox;
 
     GrMeter vu;
-    LedMeter inMeter { "IN" }, outMeter { "OUT" };
+    LedMeter inMeter  { "SRC", "HOT", -1.0f },    // source peak before the Input knob
+             outMeter { "OUT", "CLIP", 0.0f };
     GrTraceView trace;
     StudioReadout studioReadout;
     LessonPanel lessonPanel;
     juce::Label timingNote;
 
     bool lecturerShown = false;
+    int atkFeelShown = -1, relFeelShown = -1;
     std::array<GrPoint, 1024> pointScratch;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SynchroCompEditor)

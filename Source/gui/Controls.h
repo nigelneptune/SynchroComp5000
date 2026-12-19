@@ -34,6 +34,9 @@ public:
         repaint();
     }
 
+    // Optional: rewrites the alternate (sync) readout, e.g. "1/16" -> "1/16 T"
+    std::function<juce::String (const juce::String&)> altDecorate;
+
     int getBoxWidth() const  { return juce::jmax (size + 12, 64, (int) std::ceil (label.length() * 8.6f)); }
     int getBoxHeight() const { return size + 46; }
 
@@ -53,7 +56,9 @@ public:
         Fonts::drawTracked (g, label, { 0.0f, 0.0f, (float) getWidth(), 11.0f }, Fonts::display (8.5f), 0.1f, juce::Justification::centred);
 
         auto& active = showingAlt ? alt : main;
-        const auto text = active.getTextFromValue (active.getValue());
+        auto text = active.getTextFromValue (active.getValue());
+        if (showingAlt && altDecorate != nullptr)
+            text = altDecorate (text);
         auto box = juce::Rectangle<float> (juce::jmax (54.0f, (float) getWidth() - 8.0f), 18.0f)
                        .withCentre ({ getWidth() * 0.5f, (float) (21 + size + 9) });
         g.setColour (juce::Colours::black.withAlpha (0.5f));
@@ -109,6 +114,14 @@ public:
     {
         for (auto* b : buttons)
             b->getProperties().set ("fontSize", s);
+    }
+
+    // Small segmented buttons with no LED (the selected one glows instead)
+    void setCompact (bool c)
+    {
+        for (auto* b : buttons)
+            b->getProperties().set ("compact", c);
+        repaint();
     }
 
     void resized() override

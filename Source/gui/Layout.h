@@ -24,6 +24,8 @@ namespace Layout
     inline const juce::Rectangle<int> sidePanel { 856, 538, 320, 224 };
 
     inline const juce::Rectangle<int> vu        { 210, 124, 240, 130 };
+    inline const juce::Rectangle<int> titleArea { 300, 20, 450, 34 };
+    inline const juce::Rectangle<int> presetBox { 744, 34, 202, 32 };
     inline const juce::Rectangle<int> bpmLcd    { 958, 24, 100, 44 };
     inline const juce::Rectangle<int> lecturer  { 1070, 24, 120, 44 };
 }

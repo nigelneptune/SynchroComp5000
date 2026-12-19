@@ -5,6 +5,8 @@ using namespace juce;
 NeptuneLookAndFeel::NeptuneLookAndFeel()
 {
     setColour (Slider::textBoxOutlineColourId, Colours::transparentBlack);
+    setColour (ComboBox::outlineColourId, Colours::transparentBlack);
+    setTheme (Theme::studio());
 }
 
 void NeptuneLookAndFeel::drawLed (Graphics& g, Point<float> c, float r, bool on, Colour accent)
@@ -151,16 +153,90 @@ void NeptuneLookAndFeel::drawButtonBackground (Graphics& g, Button& b, const Col
         g.drawRoundedRectangle (body.expanded (2.0f), 5.0f, 1.5f);
     }
 
+    if ((bool) b.getProperties()["compact"])
+    {
+        // Segment buttons: the selected one gets a glowing bar along its bottom edge
+        if (on)
+        {
+            const auto bar = Rectangle<float> (body.getWidth() - 8.0f, 2.5f).withCentre ({ body.getCentreX(), body.getBottom() - 3.0f });
+            g.setColour (theme->accent.withAlpha (0.35f));
+            g.fillRoundedRectangle (bar.expanded (1.5f), 2.0f);
+            g.setColour (theme->accent);
+            g.fillRoundedRectangle (bar, 1.2f);
+        }
+        return;
+    }
+
     const auto ledCentre = ledAbove ? Point<float> (r.getCentreX(), 5.0f)
                                     : Point<float> (body.getX() + 13.0f, body.getCentreY());
     drawLed (g, ledCentre, 4.0f, on, theme->accent);
 }
 
+void NeptuneLookAndFeel::setTheme (const Theme& t)
+{
+    theme = &t;
+    setColour (PopupMenu::backgroundColourId, t.glassBottom);
+    setColour (PopupMenu::textColourId, t.ink);
+    setColour (PopupMenu::headerTextColourId, t.inkDim);
+    setColour (PopupMenu::highlightedBackgroundColourId, t.accent.withAlpha (0.25f));
+    setColour (PopupMenu::highlightedTextColourId, Colours::white);
+    setColour (ComboBox::textColourId, t.accent);
+    setColour (ComboBox::arrowColourId, t.accent);
+}
+
+void NeptuneLookAndFeel::drawComboBox (Graphics& g, int width, int height, bool isDown, int, int, int, int, ComboBox& box)
+{
+    // Backlit LCD window, same glass as the BPM readout
+    const auto r = Rectangle<float> ((float) width, (float) height);
+    g.setColour (Colours::white.withAlpha (0.18f));
+    g.fillRoundedRectangle (r.translated (0.0f, 1.0f), 4.0f);
+    g.setGradientFill (ColourGradient (theme->glassTop, 0.0f, 0.0f, theme->glassBottom, 0.0f, r.getHeight(), false));
+    g.fillRoundedRectangle (r.withTrimmedBottom (1.0f), 4.0f);
+
+    if (isDown || box.isMouseOver (true))
+    {
+        g.setColour (theme->accent.withAlpha (0.08f));
+        g.fillRoundedRectangle (r.withTrimmedBottom (1.0f), 4.0f);
+    }
+
+    if (box.hasKeyboardFocus (true))
+    {
+        g.setColour (theme->accent.withAlpha (0.7f));
+        g.drawRoundedRectangle (r.reduced (1.0f), 4.0f, 1.0f);
+    }
+
+    // Down arrow
+    const float cx = r.getRight() - 14.0f, cy = r.getCentreY();
+    Path arrow;
+    arrow.addTriangle (cx - 5.0f, cy - 2.5f, cx + 5.0f, cy - 2.5f, cx, cy + 3.5f);
+    g.setColour (theme->accent);
+    g.fillPath (arrow);
+}
+
+Font NeptuneLookAndFeel::getComboBoxFont (ComboBox&)
+{
+    return Fonts::mono (15.0f);
+}
+
+void NeptuneLookAndFeel::positionComboBoxText (ComboBox& box, Label& label)
+{
+    label.setBounds (8, 1, box.getWidth() - 30, box.getHeight() - 2);
+    label.setFont (getComboBoxFont (box));
+}
+
+Font NeptuneLookAndFeel::getPopupMenuFont()
+{
+    return Fonts::mono (15.0f);
+}
+
 void NeptuneLookAndFeel::drawButtonText (Graphics& g, TextButton& b, bool, bool)
 {
-    const bool ledAbove = (bool) b.getProperties()["ledAbove"];
+    bool ledAbove = (bool) b.getProperties()["ledAbove"];
     auto r = b.getLocalBounds().toFloat();
-    auto body = (ledAbove ? r.withTrimmedTop (13.0f) : r.withTrimmedLeft (22.0f)).withTrimmedBottom (2.0f).reduced (3.0f, 1.0f);
+    const bool compact = (bool) b.getProperties()["compact"];
+    auto body = (ledAbove ? r.withTrimmedTop (13.0f) : compact ? r : r.withTrimmedLeft (22.0f)).withTrimmedBottom (2.0f).reduced (3.0f, 1.0f);
+    if (compact)
+        ledAbove = true;   // centre the text
 
     const float fontSize = (float) b.getProperties().getWithDefault ("fontSize", 8.5f);
     g.setColour (Colour (0xff141a2b));

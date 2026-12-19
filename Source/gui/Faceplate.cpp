@@ -138,7 +138,7 @@ void Faceplate::paintHeader (Graphics& g)
     Fonts::drawTracked (g, "PRECISION AUDIOWARE", { 122.0f, 49.0f, 200.0f, 11.0f }, Fonts::display (8.0f), 0.26f, Justification::centredLeft);
 
     // Embossed title
-    const Rectangle<float> titleArea (380.0f, 20.0f, 500.0f, 34.0f);
+    const auto titleArea = Layout::titleArea.toFloat();
     const auto titleFont = Fonts::display (26.0f);
     g.setColour (Colours::black.withAlpha (0.5f));
     Fonts::drawTracked (g, "SYNCHROCOMP 5000", titleArea.translated (0.0f, -1.0f), titleFont, 0.12f, Justification::centred);
@@ -148,8 +148,14 @@ void Faceplate::paintHeader (Graphics& g)
     Fonts::drawTracked (g, "SYNCHROCOMP 5000", titleArea, titleFont, 0.12f, Justification::centred);
 
     g.setColour (th.inkDim);
-    Fonts::drawTracked (g, "FEEDBACK FET DYNAMICS  -  TEMPO-LOCKED  -  V1 BETA", { 330.0f, 58.0f, 600.0f, 12.0f },
-                        Fonts::display (8.5f), 0.22f, Justification::centred);
+    Fonts::drawTracked (g, "FEEDBACK FET DYNAMICS  -  TEMPO-LOCKED  -  V0.1.1 BETA",
+                        Rectangle<float> (titleArea.getCentreX() - 240.0f, 58.0f, 480.0f, 12.0f),
+                        Fonts::display (8.0f), 0.2f, Justification::centred);
+
+    // Label over the preset LCD
+    const auto preset = Layout::presetBox.toFloat();
+    Fonts::drawTracked (g, "FACTORY PRESET", { preset.getX() + 2.0f, preset.getY() - 13.0f, preset.getWidth(), 10.0f },
+                        Fonts::display (7.0f), 0.24f, Justification::centredLeft);
 }
 
 void Faceplate::paintPanel (Graphics& g, Rectangle<int> area, const String& title)

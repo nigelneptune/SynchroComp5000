@@ -36,6 +36,18 @@ void Saturator::reset()
     prevMode = mode;
 }
 
+void Saturator::sanitize() noexcept
+{
+    for (auto* arr : { &lfState, &hfState, &tapeState })
+        for (auto& s : *arr)
+            s.sanitize();
+
+    for (auto* arr : { &adaaPrev, &adaaPrevF, &biteState })
+        for (auto& v : *arr)
+            if (! std::isfinite (v))
+                v = 0.0f;
+}
+
 void Saturator::setMode (int newMode) noexcept
 {
     newMode = juce::jlimit (0, 2, newMode);

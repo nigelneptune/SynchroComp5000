@@ -109,7 +109,14 @@ void LedMeter::setLevelDb (float db)
 {
     held = db > held ? db : held - 1.5f;   // simple decay
     const int newLit = jlimit (0, 14, roundToInt (14.0f * (held + 40.0f) / 46.0f));
-    if (newLit != lit)
+
+    const bool wasAlerting = latchFrames > 0;
+    if (db >= alertDb)
+        latchFrames = 75;
+    else if (latchFrames > 0)
+        --latchFrames;
+
+    if (newLit != lit || wasAlerting != (latchFrames > 0))
     {
         lit = newLit;
         repaint();
@@ -119,7 +126,24 @@ void LedMeter::setLevelDb (float db)
 void LedMeter::paint (Graphics& g)
 {
     const auto r = getLocalBounds().toFloat();
-    const auto well = r.withTrimmedBottom (18.0f).withSizeKeepingCentre (20.0f, r.getHeight() - 18.0f);
+
+    // Alert lamp (HOT / CLIP)
+    const auto lamp = r.withHeight (14.0f).reduced (1.0f, 0.0f);
+    const bool on = latchFrames > 0;
+    const auto red = Colour (0xffff3b30);
+    if (on)
+    {
+        g.setColour (red.withAlpha (0.35f));
+        g.fillRoundedRectangle (lamp.expanded (2.0f), 4.0f);
+    }
+    g.setColour (on ? red : Colour (0xff2a1416));
+    g.fillRoundedRectangle (lamp, 3.0f);
+    g.setColour (on ? Colours::white : Colour (0xff6b3a3e));
+    g.setFont (Fonts::display (6.5f).withExtraKerningFactor (0.08f));
+    g.drawText (alert, lamp, Justification::centred, false);
+
+    const auto body = r.withTrimmedTop (18.0f);
+    const auto well = body.withTrimmedBottom (18.0f).withSizeKeepingCentre (20.0f, body.getHeight() - 18.0f);
     g.setColour (Colour (0xff05070d));
     g.fillRoundedRectangle (well, 3.0f);
 
@@ -127,14 +151,14 @@ void LedMeter::paint (Graphics& g)
     for (int i = 0; i < 14; ++i)
     {
         const auto seg = Rectangle<float> (12.0f, segH).withCentre ({ well.getCentreX(), well.getBottom() - 4.0f - segH * 0.5f - i * (segH + 2.0f) });
-        const bool on = i < lit;
+        const bool segOn = i < lit;
         const auto c = i >= 12 ? Colour (0xffff5a4a) : i >= 10 ? Colour (0xffffd24a) : theme->accent;
-        if (on)
+        if (segOn)
         {
             g.setColour (c.withAlpha (0.3f));
             g.fillRoundedRectangle (seg.expanded (2.0f), 2.0f);
         }
-        g.setColour (on ? c : Colour (0xff1a1f2c));
+        g.setColour (segOn ? c : Colour (0xff1a1f2c));
         g.fillRoundedRectangle (seg, 1.0f);
     }
 

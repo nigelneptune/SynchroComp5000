@@ -60,11 +60,14 @@ AudioProcessorValueTreeState::ParameterLayout createLayout()
 
     // --- Ballistics
     layout.add (std::make_unique<AudioParameterBool> (ParameterID { IDs::atkSync, 1 }, "Attack Sync", false));
-    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { IDs::atkDiv, 1 }, "Attack (Sync)", Tables::attackNames, 3));
+    // v0.1.1: grid + feel replace the mixed atk_div / rel_div lists (version hint 2 = added in v0.1.1)
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { IDs::atkGrid, 2 }, "Attack Grid", Tables::attackGridNames, 2));
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { IDs::atkFeel, 2 }, "Attack Feel", Tables::feelNames, 0));
     layout.add (floatParam (IDs::atkMs, "Attack (Free)", skewed (0.02f, 0.8f, 0.15f, 0.001f), 0.2f, formatTime, "ms"));
 
     layout.add (std::make_unique<AudioParameterBool> (ParameterID { IDs::relSync, 1 }, "Release/Hold Sync", true));
-    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { IDs::relDiv, 1 }, "Release (Sync)", Tables::releaseNames, 3));
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { IDs::relGrid, 2 }, "Release Grid", Tables::releaseGridNames, 4));
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { IDs::relFeel, 2 }, "Release Feel", Tables::feelNames, 0));
     layout.add (floatParam (IDs::relMs, "Release (Free)", skewed (50.0f, 5000.0f, 400.0f, 1.0f), 300.0f, formatTime, "ms"));
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { IDs::holdDiv, 1 }, "Hold (Sync)", Tables::holdNames, 0));
     layout.add (floatParam (IDs::holdMs, "Hold (Free)", skewed (0.0f, 8000.0f, 1000.0f, 1.0f), 0.0f,

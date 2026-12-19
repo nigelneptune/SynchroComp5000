@@ -7,6 +7,8 @@
 // Bit-depth + sample-rate reduction (zero-order hold) with a post tone LPF.
 // Bits are continuous (float), so sweeping never steps or clicks.
 // Runs at the base rate: its aliasing is the effect, tamed by the tone filter.
+// The processor passes rateHz >= fs for "full rate" (the knob's top position),
+// so 88.2/96 kHz sessions are not silently decimated to 48 kHz.
 class Crusher
 {
 public:
@@ -17,6 +19,12 @@ public:
         phase = 1.0;
         held.fill (0.0f);
         for (auto& f : tone) f.reset();
+    }
+
+    void sanitize() noexcept
+    {
+        for (auto& f : tone) f.sanitize();
+        for (auto& h : held) if (! std::isfinite (h)) h = 0.0f;
     }
 
     void processFrame (float* xs, int numCh, float bits, float rateHz, float toneHz, float mix) noexcept

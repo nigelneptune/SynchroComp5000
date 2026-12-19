@@ -23,9 +23,9 @@ struct TempoSync
         {
             if (auto pos = playHead->getPosition())
             {
-                if (auto b = pos->getBpm(); b.hasValue() && *b > 1.0)
+                if (auto b = pos->getBpm(); b.hasValue() && std::isfinite (*b) && *b > 1.0)
                 {
-                    bpm = *b;
+                    bpm = juce::jlimit (20.0, 999.0, *b);
                     hostHasTempo = true;
                 }
 
@@ -34,7 +34,7 @@ struct TempoSync
 
                 playing = pos->getIsPlaying();
 
-                if (auto ppq = pos->getPpqPosition(); ppq.hasValue() && playing)
+                if (auto ppq = pos->getPpqPosition(); ppq.hasValue() && std::isfinite (*ppq) && playing)
                 {
                     ppqAtBlockStart = *ppq;
                     hostPosition = true;

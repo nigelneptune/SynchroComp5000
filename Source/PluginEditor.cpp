@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "presets/FactoryPresets.h"
 
 using namespace juce;
 
@@ -7,9 +8,9 @@ SynchroCompEditor::SynchroCompEditor (SynchroCompProcessor& p)
       inputKnob   (p.apvts, "Input",     IDs::input,     84),
       outputKnob  (p.apvts, "Output",    IDs::output,    84),
       mixKnob     (p.apvts, "Dry / Wet", IDs::mix,       84),
-      attackKnob  (p.apvts, "Attack",    IDs::atkMs,     58, IDs::atkDiv),
+      attackKnob  (p.apvts, "Attack",    IDs::atkMs,     58, IDs::atkGrid),
       holdKnob    (p.apvts, "Hold",      IDs::holdMs,    58, IDs::holdDiv),
-      releaseKnob (p.apvts, "Release",   IDs::relMs,     58, IDs::relDiv),
+      releaseKnob (p.apvts, "Release",   IDs::relMs,     58, IDs::relGrid),
       detKnob     (p.apvts, "FB / FF",   IDs::detFb,     50),
       hpfKnob     (p.apvts, "SC HPF",    IDs::scHpf,     52),
       lpfKnob     (p.apvts, "SC LPF",    IDs::scLpf,     52),
@@ -22,6 +23,8 @@ SynchroCompEditor::SynchroCompEditor (SynchroCompProcessor& p)
       crushMixKnob(p.apvts, "Crush Mix", IDs::crushMix,  52),
       ratioGroup   (*p.apvts.getParameter (IDs::ratio),   Tables::ratioNames,   false, true, { 40, 40, 40, 40, 60 }, 6),
       satModeGroup (*p.apvts.getParameter (IDs::satMode), Tables::satModeNames, true,  false, {}, 6),
+      atkFeelGroup (*p.apvts.getParameter (IDs::atkFeel), Tables::feelShortNames, false, false, { 32, 22, 22 }, 2),
+      relFeelGroup (*p.apvts.getParameter (IDs::relFeel), Tables::feelShortNames, false, false, { 32, 22, 22 }, 2),
       atkSyncKey  (p.apvts, IDs::atkSync,  "ATK SYNC"),
       relSyncKey  (p.apvts, IDs::relSync,  "REL / HOLD SYNC"),
       scListenKey (p.apvts, IDs::scListen, "SC\nLISTEN"),
@@ -33,6 +36,47 @@ SynchroCompEditor::SynchroCompEditor (SynchroCompProcessor& p)
     content.addAndMakeVisible (faceplate);
     content.addAndMakeVisible (bpmLcd);
     content.addAndMakeVisible (lecturerButton);
+    content.addAndMakeVisible (presetBox);
+
+    // Factory preset menu: item id = program index + 1 (Init, then the 10-preset bank)
+    for (int i = 0; i < proc.getNumPrograms(); ++i)
+    {
+        if (i == 1)
+            presetBox.addSeparator();
+        const auto& presets = getFactoryPresets();
+        const bool lesson = i > 0 && presets[(size_t) (i - 1)].isLesson;
+        const String number = i == 0 ? String() : String (i).paddedLeft ('0', 2) + "  ";
+        presetBox.addItem (number + proc.getProgramName (i) + (lesson ? "  (Lesson)" : ""), i + 1);
+    }
+    presetBox.setTitle ("Factory preset");
+    presetBox.setSelectedId (proc.getCurrentProgram() + 1, dontSendNotification);
+    presetBox.onChange = [this]
+    {
+        const int program = presetBox.getSelectedId() - 1;
+        if (program >= 0 && program != proc.getCurrentProgram())
+            proc.setCurrentProgram (program);
+        else if (program >= 0)
+            proc.applyPreset (program);   // re-selecting the same preset reloads it
+    };
+
+    // Sync readouts show the feel: "1/16" -> "1/16 T"
+    auto feelSuffix = [this] (const char* feelId)
+    {
+        return [this, feelId] (const String& s)
+        {
+            const int f = jlimit (0, 2, (int) proc.apvts.getRawParameterValue (feelId)->load());
+            return s + Tables::feelSuffix[(size_t) f];
+        };
+    };
+    attackKnob.altDecorate = feelSuffix (IDs::atkFeel);
+    releaseKnob.altDecorate = feelSuffix (IDs::relFeel);
+
+    for (auto* fg : { &atkFeelGroup, &relFeelGroup })
+    {
+        fg->setCompact (true);
+        fg->setFontSize (7.0f);
+        content.addAndMakeVisible (fg);
+    }
 
     for (auto* k : { &inputKnob, &outputKnob, &mixKnob, &attackKnob, &holdKnob, &releaseKnob, &detKnob,
                      &hpfKnob, &lpfKnob, &linkKnob, &driveKnob, &satMixKnob, &bitsKnob, &rateKnob, &toneKnob, &crushMixKnob })
@@ -92,6 +136,7 @@ void SynchroCompEditor::layoutContent()
     faceplate.setBounds (0, 0, Layout::width, Layout::height);
     bpmLcd.setBounds (Layout::bpmLcd);
     lecturerButton.setBounds (Layout::lecturer);
+    presetBox.setBounds (Layout::presetBox);
 
     // FET DYNAMICS
     place (inputKnob, 84, 152);
@@ -104,14 +149,16 @@ void SynchroCompEditor::layoutContent()
     place (holdKnob, 709, 122);
     place (releaseKnob, 798, 122);
     place (detKnob, 887, 122);
-    atkSyncKey.setBounds (636, 238, 120, 30);
-    relSyncKey.setBounds (766, 238, 170, 30);
-    timingNote.setBounds (620, 278, 332, 16);
+    atkSyncKey.setBounds (614, 230, 100, 26);
+    relSyncKey.setBounds (742, 230, 156, 26);
+    atkFeelGroup.setBounds (617, 262, 80, 24);    // STR / T / D under Attack
+    relFeelGroup.setBounds (795, 262, 80, 24);    // STR / T / D under Release
+    timingNote.setBounds (620, 296, 332, 14);
 
     // MASTER
     place (mixKnob, 996, 152);
-    inMeter.setBounds (1124, 120, 24, 170);
-    outMeter.setBounds (1152, 120, 24, 170);
+    inMeter.setBounds (1120, 112, 28, 184);
+    outMeter.setBounds (1152, 112, 28, 184);
 
     // SIDECHAIN
     place (hpfKnob, 84, 387);
@@ -151,6 +198,7 @@ void SynchroCompEditor::applyTheme (bool lecturer)
     studioReadout.setTheme (th);
     lessonPanel.setTheme (th);
 
+    presetBox.sendLookAndFeelChange();   // pick up the theme's LCD text colour
     lecturerButton.setToggleState (lecturer, dontSendNotification);
     lessonPanel.setVisible (lecturer);
     studioReadout.setVisible (! lecturer);
@@ -171,15 +219,25 @@ void SynchroCompEditor::timerCallback()
 
     const float gr = proc.grNow.load();
     vu.setGainReduction (gr);
-    inMeter.setLevelDb (proc.inPeakDb.load());
-    outMeter.setLevelDb (proc.outPeakDb.load());
+    inMeter.setLevelDb (SynchroCompProcessor::takePeak (proc.srcPeakDb));
+    outMeter.setLevelDb (SynchroCompProcessor::takePeak (proc.outPeakDb));
     bpmLcd.setTempo (proc.bpmNow.load(), proc.hostTempo.load());
 
-    // Sync vs free knobs
+    if (presetBox.getSelectedId() != proc.getCurrentProgram() + 1)
+        presetBox.setSelectedId (proc.getCurrentProgram() + 1, dontSendNotification);
+
+    // Sync vs free knobs; the feel selectors dim when their section is free-running
     const bool atkSync = on (IDs::atkSync), relSync = on (IDs::relSync);
     attackKnob.setShowAlternate (atkSync);
     holdKnob.setShowAlternate (relSync);
     releaseKnob.setShowAlternate (relSync);
+    atkFeelGroup.setAlpha (atkSync ? 1.0f : 0.4f);
+    relFeelGroup.setAlpha (relSync ? 1.0f : 0.4f);
+
+    auto feelOf = [&s] (const char* id) { return jlimit (0, 2, (int) s.getRawParameterValue (id)->load()); };
+    const int atkFeel = feelOf (IDs::atkFeel), relFeel = feelOf (IDs::relFeel);
+    if (atkFeel != atkFeelShown) { atkFeelShown = atkFeel; attackKnob.repaint(); }
+    if (relFeel != relFeelShown) { relFeelShown = relFeel; releaseKnob.repaint(); }
 
     const String note = String (atkSync ? "ATTACK LOCKED TO GRID" : "ATTACK FREE - FET")
                       + "  -  " + (relSync ? "RELEASE LOCKED" : "RELEASE FREE");
@@ -200,8 +258,9 @@ void SynchroCompEditor::timerCallback()
         const String satMode = text (IDs::satMode).upToFirstOccurrenceOf (" ", false, false).toUpperCase();
         studioReadout.setValues (gr, {
             StudioReadout::Row { "RATIO",      text (IDs::ratio).toUpperCase() + (feedback ? " - FEEDBACK" : " - BLEND") },
-            StudioReadout::Row { "ATTACK",     text (atkSync ? IDs::atkDiv : IDs::atkMs) },
-            StudioReadout::Row { "HOLD / REL", text (relSync ? IDs::holdDiv : IDs::holdMs) + " / " + text (relSync ? IDs::relDiv : IDs::relMs) },
+            StudioReadout::Row { "ATTACK",     atkSync ? text (IDs::atkGrid) + Tables::feelSuffix[(size_t) atkFeel] : text (IDs::atkMs) },
+            StudioReadout::Row { "HOLD / REL", text (relSync ? IDs::holdDiv : IDs::holdMs) + " / "
+                                                 + (relSync ? text (IDs::relGrid) + Tables::feelSuffix[(size_t) relFeel] : text (IDs::relMs)) },
             StudioReadout::Row { "SATURATOR",  satMode + " - " + text (IDs::satMix) } });
     }
 }

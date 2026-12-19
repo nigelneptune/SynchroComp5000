@@ -12,6 +12,9 @@ struct Svf
 
     void reset() noexcept { ic1 = ic2 = 0.0f; }
 
+    // Recover from a non-finite state (NaN/Inf can never decay out of an IIR on its own)
+    void sanitize() noexcept { if (! std::isfinite (ic1) || ! std::isfinite (ic2)) reset(); }
+
     static float gFor (float hz, double fs) noexcept
     {
         const auto limited = juce::jlimit (5.0f, (float) (fs * 0.49), hz);
@@ -41,36 +44,37 @@ struct OnePole
 {
     float z = 0.0f;
     void reset() noexcept { z = 0.0f; }
+    void sanitize() noexcept { if (! std::isfinite (z)) z = 0.0f; }
     static float coef (float hz, double fs) noexcept { return 1.0f - (float) std::exp (-juce::MathConstants<double>::twoPi * hz / fs); }
     inline float lowpass (float x, float a) noexcept { z += a * (x - z); return z; }
 };
 
-// 12 dB/oct HPF + LPF in the detector path only. "Off" positions bypass each filter.
+// 12 dB/oct HPF + LPF in the detector path only.
+// Both filters always run: "Off" parks the HPF at 5 Hz and the LPF at 0.49 fs
+// (both inaudible on the detector) instead of switching the filter out, which
+// used to step the detector level and could click the gain when crossing Off.
 class SidechainFilter
 {
 public:
-    void prepare (double sampleRate) { fs = sampleRate; reset(); }
+    void prepare (double sampleRate) { fs = sampleRate; reset(); setCutoffs (20.0f, 20000.0f); }
     void reset() { for (auto& f : hp) f.reset(); for (auto& f : lp) f.reset(); }
+    void sanitize() noexcept { for (auto& f : hp) f.sanitize(); for (auto& f : lp) f.sanitize(); }
 
     void setCutoffs (float hpHz, float lpHz) noexcept
     {
-        hpOn = hpHz > 20.5f;
-        lpOn = lpHz < 19990.0f;
-        gHp = Svf::gFor (hpHz, fs);
-        gLp = Svf::gFor (lpHz, fs);
+        gHp = Svf::gFor (hpHz > 20.5f ? hpHz : 5.0f, fs);
+        gLp = Svf::gFor (lpHz < 19990.0f ? lpHz : (float) (fs * 0.49), fs);
     }
 
     inline float process (int ch, float x) noexcept
     {
-        if (hpOn) x = hp[(size_t) ch].highpass (x, gHp, k);
-        if (lpOn) x = lp[(size_t) ch].lowpass (x, gLp, k);
-        return x;
+        x = hp[(size_t) ch].highpass (x, gHp, k);
+        return lp[(size_t) ch].lowpass (x, gLp, k);
     }
 
 private:
     static constexpr float k = 1.41421356f; // Butterworth (Q = 0.707)
     double fs = 48000.0;
     float gHp = 0.0f, gLp = 1.0f;
-    bool hpOn = false, lpOn = false;
     std::array<Svf, 2> hp, lp;
 };

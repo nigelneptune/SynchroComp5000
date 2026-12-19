@@ -15,6 +15,7 @@ class FetEngine
 public:
     void prepare (double sampleRate);
     void reset();
+    void sanitize() noexcept;                              // clears any non-finite state
 
     void setRatioIndex (int index) noexcept;              // 0..4 (4 = All-In)
     void setTimes (double attackSec, double holdSec, double releaseSec) noexcept;
@@ -26,6 +27,7 @@ public:
     bool isAllIn() const noexcept { return targetAllIn > 0.5f; }
 
     static constexpr float thresholdDb = -18.0f;
+    static constexpr float maxGrDb = 60.0f;
 
 private:
     float staticCurve (float yDb, float s, float& deriv) const noexcept;

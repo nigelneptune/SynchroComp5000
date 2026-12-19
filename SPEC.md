@@ -34,7 +34,7 @@ SynchroComp5000/
 │  │  ├─ GrMeter.h/.cpp           # needle/LED GR meter + in/out meters
 │  │  ├─ GrTraceView.h/.cpp       # GR trace over beat/bar grid (Lecturer mode)
 │  │  └─ LessonPanel.h/.cpp       # 4 lesson slots + Dry / Compressed / Delta buttons + notes text
-│  └─ presets/LessonPresets.h     # 4 guided presets as param snapshots + lesson text
+│  └─ presets/FactoryPresets.h    # 10 factory presets (4 lessons) as param snapshots + hint text
 └─ tests/ (optional, later)       # Catch2: static curve vs ratio, latency alignment, null tests
 ```
 
