@@ -46,8 +46,8 @@ void LoopWaveView::tick()
     // Repaint when the playhead moves or anything that shapes the overlays changes
     const int ph = proc.loopLab.playhead.load();
     const auto in = proc.ballistics.read();
-    const String key = String (in.atkSync) + String (in.atkGrid) + String (in.atkFeel) + String (in.atkMs)
-                     + String (in.relSync) + String (in.relGrid) + String (in.relFeel) + String (in.relMs)
+    const String key = String ((int) in.atkSync) + String (in.atkGrid) + String (in.atkFeel) + String (in.atkMs)
+                     + String ((int) in.relSync) + String (in.relGrid) + String (in.relFeel) + String (in.relMs)
                      + String (in.holdDiv) + String (in.holdMs) + String (proc.getParamValue (IDs::ratio))
                      + String (proc.bpmNow.load(), 1);
     if (ph != lastPlayhead || key != lastTimingKey)
