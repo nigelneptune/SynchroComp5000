@@ -12,27 +12,46 @@ namespace
     }
 
     // Panel layout (320 x 224)
-    constexpr int warnY = 0, warnH = 44;
-    constexpr int lessonsY = 50, lessonH = 30, lessonGap = 5;
-    constexpr int listenLabelY = 122, listenY = 138, listenH = 30;
-    constexpr int hintY = 176;
+    constexpr int viewY = 0, viewH = 24;
+    constexpr int lessonsY = 48, lessonH = 30, lessonGap = 5;
+    constexpr int listenLabelY = 120, listenY = 136, listenH = 30;
+    constexpr int hintY = 174;
 }
 
 LessonPanel::LessonPanel (SynchroCompProcessor& p)
     : processor (p),
       listen (*p.apvts.getParameter (IDs::listen), Tables::listenNames, false, false, { 128, 82, 92 }, 6)
 {
+    for (auto* b : { &traceButton, &loopButton, &docsButton })
+    {
+        b->getProperties().set ("compact", true);
+        b->getProperties().set ("fontSize", 7.5f);
+        addAndMakeVisible (b);
+    }
+    traceButton.setTooltip ("Show the gain-reduction trace on the beat grid");
+    loopButton.setTooltip ("Show the Loop Lab: load a loop, set L / R, see attack and release on every hit");
+    docsButton.setTooltip ("Open the scrollable lesson notes");
+    traceButton.onClick = [this] { setLabView (false); if (onViewChange) onViewChange (false); };
+    loopButton.onClick  = [this] { setLabView (true);  if (onViewChange) onViewChange (true); };
+    docsButton.onClick  = [this] { if (onOpenDocs) onOpenDocs (active); };
+
     for (int i = 0; i < Presets::numLessons; ++i)
     {
         auto* b = lessonButtons.add (new TextButton ("0" + String (i + 1) + " " + String (lessonPreset (i).name).toUpperCase()));
         b->getProperties().set ("fontSize", 7.5f);
-        b->setTooltip ("Pull your clip / pre-gain down before loading a lesson.");
+        b->setTooltip ("Loads the lesson settings. Check the SIGNAL lamp: pull clip / pre-gain down if it shows HOT.");
         b->onClick = [this, i] { processor.applyLesson (i); setActiveLesson (i); };
         addAndMakeVisible (b);
     }
 
     listen.setFontSize (7.5f);
     addAndMakeVisible (listen);
+}
+
+void LessonPanel::setLabView (bool loopLab)
+{
+    traceButton.setToggleState (! loopLab, dontSendNotification);
+    loopButton.setToggleState (loopLab, dontSendNotification);
 }
 
 void LessonPanel::setActiveLesson (int index)
@@ -47,6 +66,10 @@ void LessonPanel::setActiveLesson (int index)
 
 void LessonPanel::resized()
 {
+    traceButton.setBounds (0, viewY, 84, viewH);
+    loopButton.setBounds (88, viewY, 84, viewH);
+    docsButton.setBounds (getWidth() - 110, viewY, 110, viewH);
+
     const int colW = (getWidth() - 6) / 2;
     for (int i = 0; i < lessonButtons.size(); ++i)
         lessonButtons[i]->setBounds ((i % 2) * (colW + 6), lessonsY + (i / 2) * (lessonH + lessonGap), colW, lessonH);
@@ -56,48 +79,19 @@ void LessonPanel::resized()
 
 void LessonPanel::paint (Graphics& g)
 {
-    // ---- Ear / speaker safety banner (always visible in Lecturer mode)
-    const auto warn = Rectangle<float> (0.0f, (float) warnY, (float) getWidth(), (float) warnH);
-    const auto amber = Colour (0xffffb020);
-    g.setColour (Colours::black.withAlpha (0.55f));
-    g.fillRoundedRectangle (warn, 5.0f);
-    g.setColour (amber);
-    g.drawRoundedRectangle (warn.reduced (0.5f), 5.0f, 1.2f);
-
-    // Warning triangle
-    const float tx = warn.getX() + 18.0f, ty = warn.getCentreY();
-    Path tri;
-    tri.addTriangle (tx, ty - 11.0f, tx - 12.0f, ty + 9.0f, tx + 12.0f, ty + 9.0f);
-    g.setColour (amber);
-    g.fillPath (tri);
-    g.setColour (Colours::black);
-    g.setFont (Fonts::display (12.0f));
-    g.drawText ("!", Rectangle<float> (tx - 6.0f, ty - 6.0f, 12.0f, 14.0f), Justification::centred, false);
-
-    const auto textArea = warn.withTrimmedLeft (36.0f).reduced (4.0f, 3.0f);
-    g.setColour (amber);
-    g.setFont (Fonts::display (7.5f).withExtraKerningFactor (0.1f));
-    g.drawText ("PROTECT EARS + SPEAKERS", textArea.withHeight (12.0f), Justification::centredLeft, false);
-    g.setColour (theme->ink);
-    g.setFont (Fonts::mono (10.5f));
-    g.drawFittedText ("Sample-pack loops are often slammed hot. Pull CLIP / PRE-GAIN down ~12 dB (not just the fader) before loading a lesson.",
-                      textArea.withTrimmedTop (12.0f).toNearestInt(), Justification::topLeft, 2, 1.0f);
-
-    // ---- Section labels
     g.setColour (theme->inkDim);
     g.setFont (Fonts::mono (10.0f).withExtraKerningFactor (0.16f));
     g.drawText ("LESSONS", Rectangle<int> (0, lessonsY - 14, getWidth(), 12), Justification::centredLeft, false);
-    g.drawText ("LISTEN", Rectangle<int> (0, listenLabelY, getWidth(), 14), Justification::centredLeft, false);
+    g.drawText ("LISTEN  (DELTA = WHAT THE FET REMOVES)", Rectangle<int> (0, listenLabelY, getWidth(), 14), Justification::centredLeft, false);
 
-    // ---- Hint for the active lesson
     const String hint = isPositiveAndBelow (active, Presets::numLessons)
                             ? String (lessonPreset (active).hint)
-                            : String ("Pick a lesson to load its settings, then watch the dip land on the beat grid. Watch the IN meter's HOT light.");
+                            : String ("Pick a lesson to load its settings, then watch the dip land on the beat grid. "
+                                      "LESSON DOCS has the full notes.");
     g.setColour (theme->ink);
     g.setFont (Fonts::mono (11.0f));
     g.drawFittedText (hint, Rectangle<int> (0, hintY, getWidth(), getHeight() - hintY), Justification::topLeft, 4, 1.0f);
 }
-
 // ---------------------------------------------------------------- Studio readout
 
 void StudioReadout::setValues (float grDb, std::array<Row, 4> newRows)

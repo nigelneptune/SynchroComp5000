@@ -34,10 +34,12 @@ Source/
   PluginProcessor.*   signal chain, oversampling, latency alignment, state, lessons
   PluginEditor.*      1260x790 scalable rack UI, theme switching
   Parameters.*        all parameter IDs, ranges, formatting
-  dsp/                TempoSync, SidechainFilter (SVF), Envelope, FetEngine,
+  dsp/                TempoSync, Timing, SidechainFilter (SVF), Envelope, FetEngine,
                       Saturator, Crusher, LatencyDelay, GrFifo
   gui/                Theme, NeptuneLookAndFeel, Controls (Knob, ChoiceGroup,
-                      ToggleKey), Faceplate, GrMeter, GrTraceView, LessonPanel
+                      ToggleKey), Faceplate, GrMeter, GrTraceView, LessonPanel,
+                      HeaderWidgets (SIGNAL lamp, menu), LoopLabView, Overlays (docs, About)
+  loop/               LoopLab: off-thread loop loading, analysis and hand-off to the audio thread
   presets/            10-preset factory bank (4 are Lecturer-mode lessons)
 ```
 
@@ -45,11 +47,12 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed in each version, including sta
 
 ## Ear and speaker safety
 
-Sample-pack loops are often mastered very hot. Before loading a lesson or a heavy preset, pull the **clip gain / pre-gain** of the source down (about 12 dB), not just the track fader: the fader comes after the plugin and doesn't change what the compressor and saturator are driven with. The **SRC** meter's **HOT** lamp lights when the source itself peaks above −1 dBFS; the **OUT** meter's **CLIP** lamp lights above 0 dBFS. Click a lamp to clear it.
+Sample-pack loops are often mastered very hot. Before loading a lesson or a heavy preset, pull the **clip gain / pre-gain** of the source down (about 12 dB), not just the track fader: the fader comes after the plugin and doesn't change what the compressor and saturator are driven with. The **SIGNAL** lamp in the top bar shows **HOT** when the source itself peaks above −1 dBFS and **CLIP** when the output goes over 0 dBFS; hover it for advice, click it to clear. In the Loop Lab, **LEARN** suggests a safe Loop Gain for the loaded file.
 
 ## Known gaps
 
-- Not yet run through pluginval; tested by hand in Cubase Elements only.
+- Not yet run through pluginval; tested by hand in Cubase Elements only (v0.1.2 is untested in a DAW so far).
+- MIDI learn needs a host that sends MIDI to effect plugins; Logic Pro does not route MIDI to ufx effects.
 - No auto level-match on the Dry button in Lecturer mode.
 - No external sidechain input.
 - macOS builds are ad-hoc signed only; notarization needs an Apple Developer ID.

@@ -31,6 +31,43 @@ struct Theme
         return t;
     }
 
+    static const Theme& graphite()
+    {
+        static const Theme t {
+            juce::Colour (0xff6a7280), juce::Colour (0xff4d5462), juce::Colour (0xff3a404c), juce::Colour (0xff262a33),
+            juce::Colour (0x6b0a0c12),
+            juce::Colour (0xfff1f3f6), juce::Colour (0xffbcc3ce), juce::Colour (0xffffffff), juce::Colour (0x55bcc3ce), juce::Colour (0xffffb347),
+            juce::Colour (0xff07080b), juce::Colour (0xff15171d),
+            juce::Colour (0xfffff6e6), juce::Colour (0xffffe2b8), juce::Colour (0xffe6b979), juce::Colour (0xff1d1408), juce::Colour (0xffc8361f),
+            juce::Colour (0x1affb347), juce::Colour (0x52ffb347), juce::Colour (0xffd5b48a), juce::Colour (0xffffb347), juce::Colour (0x24ffb347),
+            1.0f, false };
+        return t;
+    }
+
+    static const Theme& emerald()
+    {
+        static const Theme t {
+            juce::Colour (0xff2aa07c), juce::Colour (0xff1a8264), juce::Colour (0xff12664e), juce::Colour (0xff0b4636),
+            juce::Colour (0x6b021a12),
+            juce::Colour (0xffeefff8), juce::Colour (0xffbfe9d9), juce::Colour (0xfff4fffb), juce::Colour (0x59bfe9d9), juce::Colour (0xff7dffcf),
+            juce::Colour (0xff020f0a), juce::Colour (0xff082219),
+            juce::Colour (0xfff7fffc), juce::Colour (0xffd6f7ea), juce::Colour (0xff9fdcc4), juce::Colour (0xff062a1d), juce::Colour (0xffd23a3a),
+            juce::Colour (0x1a7dffcf), juce::Colour (0x527dffcf), juce::Colour (0xff8fd9bd), juce::Colour (0xff7dffcf), juce::Colour (0x247dffcf),
+            1.0f, false };
+        return t;
+    }
+
+    // Studio skins (index = Tables::skinNames). Lecturer mode always uses the red theme.
+    static const Theme& forSkin (int index)
+    {
+        switch (index)
+        {
+            case 1:  return graphite();
+            case 2:  return emerald();
+            default: return studio();
+        }
+    }
+
     static const Theme& lecturerTheme()
     {
         static const Theme t {

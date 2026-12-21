@@ -4,20 +4,26 @@
 
 class SynchroCompProcessor;
 
-// Lecturer mode: 4 guided lessons, Compressed / Dry / Delta listen buttons,
-// and a standing ear/speaker-safety warning about hot sample-pack sources.
+// Lecturer mode: display view switch (GR trace / Loop Lab), lesson docs, 4 guided
+// lessons and the Compressed / Dry / Delta listen buttons. Hot-source warnings live
+// in the header SIGNAL lamp, so nothing here covers controls.
 class LessonPanel : public juce::Component
 {
 public:
     explicit LessonPanel (SynchroCompProcessor&);
     void setTheme (const Theme& t) { theme = &t; repaint(); }
     void setActiveLesson (int index);
+    void setLabView (bool loopLab);
     void paint (juce::Graphics&) override;
     void resized() override;
+
+    std::function<void (bool loopLab)> onViewChange;
+    std::function<void (int lesson)> onOpenDocs;
 
 private:
     SynchroCompProcessor& processor;
     const Theme* theme = &Theme::lecturerTheme();
+    juce::TextButton traceButton { "GR TRACE" }, loopButton { "LOOP LAB" }, docsButton { "LESSON DOCS" };
     juce::OwnedArray<juce::TextButton> lessonButtons;
     ChoiceGroup listen;
     int active = -1;

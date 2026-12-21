@@ -23,9 +23,15 @@ namespace Layout
     inline const juce::Rectangle<int> trace     { 84, 538, 756, 224 };
     inline const juce::Rectangle<int> sidePanel { 856, 538, 320, 224 };
 
-    inline const juce::Rectangle<int> vu        { 210, 124, 240, 130 };
-    inline const juce::Rectangle<int> titleArea { 300, 20, 450, 34 };
+    inline const juce::Rectangle<int> vu        { 212, 126, 184, 100 };   // glass FET meter (component adds a 6 px bezel)
+
+    // Header (v0.1.2): branding | title + status line | SIGNAL lamp | A/B | preset | BPM | menu | lecturer
+    inline const juce::Rectangle<int> titleArea { 300, 22, 276, 28 };
+    inline const juce::Rectangle<int> subtitle  { 300, 52, 276, 14 };
+    inline const juce::Rectangle<int> statusLed { 584, 30, 62, 34 };
+    inline const juce::Rectangle<int> abCluster { 652, 34, 86, 30 };
     inline const juce::Rectangle<int> presetBox { 744, 34, 202, 32 };
-    inline const juce::Rectangle<int> bpmLcd    { 958, 24, 100, 44 };
-    inline const juce::Rectangle<int> lecturer  { 1070, 24, 120, 44 };
+    inline const juce::Rectangle<int> bpmLcd    { 954, 24, 104, 44 };
+    inline const juce::Rectangle<int> menu      { 1064, 30, 28, 34 };
+    inline const juce::Rectangle<int> lecturer  { 1098, 24, 92, 44 };
 }

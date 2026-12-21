@@ -2,45 +2,50 @@
 
 #include "Theme.h"
 
-// Backlit needle gain-reduction meter (rests at 0 on the right, swings left).
-class GrMeter : public juce::Component
+// Backlit glass FET meter.
+//  - GR mode: gain reduction, rests at 0 on the right and swings left.
+//  - IN mode: drive level into the FET (after the Input knob), -30..+6 dBFS, with
+//    a marker showing where the Threshold sits.
+// A thin red tick holds the peak until "Reset Peak Hold" (menu or double-click).
+class GrMeter : public juce::Component, public juce::SettableTooltipClient
 {
 public:
-    GrMeter() { setInterceptsMouseClicks (false, false); }
+    enum Mode { grMode = 0, inputMode = 1 };
+
+    GrMeter() = default;
     void setTheme (const Theme& t) { theme = &t; repaint(); }
-    void setGainReduction (float grDb);           // call from the UI timer; applies needle ballistics
+    void setMode (int m)            { if (m != mode) { mode = m; repaint(); } }
+    int getMode() const noexcept    { return mode; }
+
+    // Call from the UI timer; applies needle ballistics
+    void update (float grDb, float inputDb, float thresholdDb, float grPeak, float inPeak);
+
     void paint (juce::Graphics&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override { if (onResetPeak) onResetPeak(); }
+    void mouseDown (const juce::MouseEvent& e) override       { if (e.mods.isPopupMenu() && onMenu) onMenu(); }
+
+    std::function<void()> onResetPeak, onMenu;
 
 private:
-    static float angleFor (float grDb);
+    float angleFor (float value) const;     // degrees, -40 (left) .. +40 (right)
     const Theme* theme = &Theme::studio();
-    float shown = 0.0f;
+    int mode = grMode;
+    float shownGr = 0.0f, shownIn = -60.0f, thr = -18.0f, peakGr = 0.0f, peakIn = -100.0f;
 };
 
-// Vertical 14-segment LED meter (-40..+6 dB) with a latching alert lamp on top:
-// IN shows "HOT" when the source itself peaks near full scale (pull clip gain down),
-// OUT shows "CLIP" when the plugin's output goes over 0 dBFS. Click to clear.
+// Vertical 14-segment LED meter (-40..+6 dB). Peaks arrive max-held from the
+// audio thread, so short overs between UI frames still light the top segments.
 class LedMeter : public juce::Component
 {
 public:
-    LedMeter (juce::String text, juce::String alertText, float alertThresholdDb)
-        : label (std::move (text)), alert (std::move (alertText)), alertDb (alertThresholdDb)
-    {
-        setRepaintsOnMouseActivity (false);
-    }
-
+    explicit LedMeter (juce::String text) : label (std::move (text)) { setInterceptsMouseClicks (false, false); }
     void setTheme (const Theme& t) { theme = &t; repaint(); }
-    void setLevelDb (float db);                   // call at the UI frame rate
-    void mouseDown (const juce::MouseEvent&) override { latchFrames = 0; repaint(); }
+    void setLevelDb (float db);
     void paint (juce::Graphics&) override;
-
-    bool isAlerting() const noexcept { return latchFrames > 0; }
 
 private:
     const Theme* theme = &Theme::studio();
-    juce::String label, alert;
-    float alertDb;
+    juce::String label;
     int lit = 0;
     float held = -100.0f;
-    int latchFrames = 0;                          // ~2.5 s at 30 Hz after the last over
 };

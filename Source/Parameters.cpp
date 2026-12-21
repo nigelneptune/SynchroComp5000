@@ -36,9 +36,10 @@ static NormalisableRange<float> skewed (float lo, float hi, float centre, float 
 }
 
 static std::unique_ptr<AudioParameterFloat> floatParam (const char* id, const String& name, NormalisableRange<float> range,
-                                                        float def, std::function<String (float)> fmt, const String& label = {})
+                                                        float def, std::function<String (float)> fmt, const String& label = {},
+                                                        int versionHint = 1)
 {
-    return std::make_unique<AudioParameterFloat> (ParameterID { id, 1 }, name, range, def,
+    return std::make_unique<AudioParameterFloat> (ParameterID { id, versionHint }, name, range, def,
         AudioParameterFloatAttributes()
             .withLabel (label)
             .withStringFromValueFunction ([fmt] (float v, int) { return fmt (v); }));
@@ -94,9 +95,19 @@ AudioProcessorValueTreeState::ParameterLayout createLayout()
     layout.add (floatParam (IDs::crushMix, "Crush Mix", { 0.0f, 100.0f, 0.1f }, 0.0f, pct, "%"));
 
     // --- Master
-    layout.add (floatParam (IDs::mix, "Dry/Wet", { 0.0f, 100.0f, 0.1f }, 100.0f, pct, "%"));
+    layout.add (floatParam (IDs::mix, "Parallel Inject (Mix)", { 0.0f, 100.0f, 0.1f }, 100.0f, pct, "%"));
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { IDs::listen, 1 }, "Listen", Tables::listenNames, 0));
     layout.add (std::make_unique<AudioParameterBool> (ParameterID { IDs::bypass, 1 }, "Bypass", false));
+
+    // --- v0.1.2 (version hint 3). Threshold defaults to the old fixed -18 dBFS, so
+    //     v0.1.0/v0.1.1 sessions sound identical after loading.
+    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { IDs::threshold, 3 }, "Threshold",
+        NormalisableRange<float> { -40.0f, 0.0f, 0.1f }, Tables::defaultThresholdDb,
+        AudioParameterFloatAttributes().withLabel ("dB")
+            .withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " dB"; })));
+    layout.add (std::make_unique<AudioParameterChoice> (ParameterID { IDs::outTrim, 3 }, "Output Trim", Tables::outTrimNames, 0));
+    layout.add (floatParam (IDs::loopGain, "Loop Gain", { -36.0f, 12.0f, 0.1f }, 0.0f, formatDb, "dB", 3));
+    layout.add (std::make_unique<AudioParameterBool> (ParameterID { IDs::loopPlay, 3 }, "Loop Play", false));
 
     return layout;
 }

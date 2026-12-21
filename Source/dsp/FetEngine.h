@@ -19,6 +19,7 @@ public:
 
     void setRatioIndex (int index) noexcept;              // 0..4 (4 = All-In)
     void setTimes (double attackSec, double holdSec, double releaseSec) noexcept;
+    void setThreshold (float dB) noexcept { targetThr = juce::jlimit (-60.0f, 6.0f, dB); }   // smoothed ~15 ms
 
     // det: sidechain-filtered detector signal per channel (linear).
     // Writes the linear gain per channel and returns the largest GR in dB.
@@ -26,7 +27,6 @@ public:
 
     bool isAllIn() const noexcept { return targetAllIn > 0.5f; }
 
-    static constexpr float thresholdDb = -18.0f;
     static constexpr float maxGrDb = 60.0f;
 
 private:
@@ -39,6 +39,7 @@ private:
     // Ratio switching is smoothed (~15 ms) so changes never click
     float targetRatio = 4.0f, targetKnee = 12.0f, targetAllIn = 0.0f;
     float ratio = 4.0f, knee = 12.0f, allIn = 0.0f;
+    float targetThr = -18.0f, thr = -18.0f;
     float smoothCoef = 0.001f;
 
     double lastAttack = 0.0002, lastHold = 0.0, lastRelease = 0.3;

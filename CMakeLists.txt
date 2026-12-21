@@ -5,7 +5,7 @@ if(APPLE)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 endif()
 
-project(SynchroComp5000 VERSION 0.1.1 LANGUAGES C CXX)
+project(SynchroComp5000 VERSION 0.1.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -41,7 +41,7 @@ juce_add_plugin(SynchroComp5000
     PLUGIN_CODE               Sc5k
     FORMATS                   ${SC5K_FORMATS}
     IS_SYNTH                  FALSE
-    NEEDS_MIDI_INPUT          FALSE
+    NEEDS_MIDI_INPUT          TRUE    # MIDI CC learn (AU stays an aufx effect)
     NEEDS_MIDI_OUTPUT         FALSE
     IS_MIDI_EFFECT            FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
@@ -59,7 +59,10 @@ target_sources(SynchroComp5000 PRIVATE
     Source/gui/Faceplate.cpp
     Source/gui/GrMeter.cpp
     Source/gui/GrTraceView.cpp
-    Source/gui/LessonPanel.cpp)
+    Source/gui/LessonPanel.cpp
+    Source/gui/LoopLabView.cpp
+    Source/gui/Overlays.cpp
+    Source/loop/LoopLab.cpp)
 
 target_include_directories(SynchroComp5000 PRIVATE Source)
 

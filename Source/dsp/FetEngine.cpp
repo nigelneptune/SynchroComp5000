@@ -25,6 +25,7 @@ void FetEngine::reset()
     ratio = targetRatio;
     knee = targetKnee;
     allIn = targetAllIn;
+    thr = targetThr;
 }
 
 void FetEngine::sanitize() noexcept
@@ -32,9 +33,9 @@ void FetEngine::sanitize() noexcept
     for (auto& s : state)
         if (! std::isfinite (s.grDb) || ! std::isfinite (s.sustain))
             s = {};
-    if (! std::isfinite (ratio) || ! std::isfinite (knee) || ! std::isfinite (allIn))
+    if (! std::isfinite (ratio) || ! std::isfinite (knee) || ! std::isfinite (allIn) || ! std::isfinite (thr))
     {
-        ratio = targetRatio; knee = targetKnee; allIn = targetAllIn;
+        ratio = targetRatio; knee = targetKnee; allIn = targetAllIn; thr = targetThr;
     }
 }
 
@@ -63,7 +64,7 @@ void FetEngine::setTimes (double attackSec, double holdSec, double releaseSec) n
 
 float FetEngine::staticCurve (float yDb, float s, float& deriv) const noexcept
 {
-    const float over = yDb - thresholdDb;
+    const float over = yDb - thr;
     const float halfKnee = knee * 0.5f;
 
     if (over <= -halfKnee) { deriv = 0.0f; return 0.0f; }
@@ -79,6 +80,7 @@ float FetEngine::processFrame (const float* det, int numCh, float fbBlend, float
     ratio += (targetRatio - ratio) * smoothCoef;
     knee  += (targetKnee  - knee)  * smoothCoef;
     allIn += (targetAllIn - allIn) * smoothCoef;
+    thr   += (targetThr   - thr)   * smoothCoef;
 
     const float fb = juce::jlimit (0.0f, 1.0f, fbBlend);
     const float r = 1.0f - 1.0f / ratio;

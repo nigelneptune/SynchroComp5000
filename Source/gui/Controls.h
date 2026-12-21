@@ -34,15 +34,24 @@ public:
         repaint();
     }
 
+    void setTooltip (const juce::String& tip) { main.setTooltip (tip); alt.setTooltip (tip); }
+
     // Optional: rewrites the alternate (sync) readout, e.g. "1/16" -> "1/16 T"
     std::function<juce::String (const juce::String&)> altDecorate;
 
-    int getBoxWidth() const  { return juce::jmax (size + 12, 64, (int) std::ceil (label.length() * 8.6f)); }
-    int getBoxHeight() const { return size + 46; }
+    int getBoxWidth() const
+    {
+        int longest = 0;
+        for (auto& line : juce::StringArray::fromLines (label))
+            longest = juce::jmax (longest, line.length());
+        return juce::jmax (size + 12, 64, (int) std::ceil (longest * 8.6f));
+    }
+    int extraLabelHeight() const { return label.containsChar ('\n') ? 11 : 0; }   // two-line labels
+    int getBoxHeight() const { return size + 46 + extraLabelHeight(); }
 
     void resized() override
     {
-        auto knobArea = juce::Rectangle<int> (size, size).withCentre ({ getWidth() / 2, 15 + size / 2 });
+        auto knobArea = juce::Rectangle<int> (size, size).withCentre ({ getWidth() / 2, 15 + extraLabelHeight() + size / 2 });
         main.setBounds (knobArea);
         alt.setBounds (knobArea);
     }
@@ -53,14 +62,16 @@ public:
         const auto& th = lnf != nullptr ? lnf->getTheme() : Theme::studio();
 
         g.setColour (th.ink);
-        Fonts::drawTracked (g, label, { 0.0f, 0.0f, (float) getWidth(), 11.0f }, Fonts::display (8.5f), 0.1f, juce::Justification::centred);
+        const auto lines = juce::StringArray::fromLines (label);
+        for (int i = 0; i < lines.size(); ++i)
+            Fonts::drawTracked (g, lines[i], { 0.0f, 11.0f * (float) i, (float) getWidth(), 11.0f }, Fonts::display (8.5f), 0.1f, juce::Justification::centred);
 
         auto& active = showingAlt ? alt : main;
         auto text = active.getTextFromValue (active.getValue());
         if (showingAlt && altDecorate != nullptr)
             text = altDecorate (text);
         auto box = juce::Rectangle<float> (juce::jmax (54.0f, (float) getWidth() - 8.0f), 18.0f)
-                       .withCentre ({ getWidth() * 0.5f, (float) (21 + size + 9) });
+                       .withCentre ({ getWidth() * 0.5f, (float) (21 + extraLabelHeight() + size + 9) });
         g.setColour (juce::Colours::black.withAlpha (0.5f));
         g.fillRoundedRectangle (box, 3.0f);
         g.setColour (juce::Colours::black.withAlpha (0.5f));

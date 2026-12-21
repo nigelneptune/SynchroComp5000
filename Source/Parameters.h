@@ -35,9 +35,15 @@ namespace IDs
     inline constexpr const char* crushRate  = "crush_rate";
     inline constexpr const char* crushTone  = "crush_tone";
     inline constexpr const char* crushMix   = "crush_mix";
-    inline constexpr const char* mix        = "mix";
+    inline constexpr const char* mix        = "mix";        // shown as "Parallel Inject (Mix)"
     inline constexpr const char* listen     = "listen";
     inline constexpr const char* bypass     = "bypass";
+
+    // v0.1.2
+    inline constexpr const char* threshold  = "threshold";  // detector threshold, dBFS (v0.1.x fixed it at -18)
+    inline constexpr const char* outTrim    = "out_trim";   // 0 / +6 / +12 dB output boost
+    inline constexpr const char* loopGain   = "loop_gain";  // Loop Lab playback level
+    inline constexpr const char* loopPlay   = "loop_play";  // Loop Lab: replace the input with the loaded loop
 
     // Non-automatable UI state stored as ValueTree properties
     inline constexpr const char* lecturerMode = "lecturerMode";
@@ -45,6 +51,15 @@ namespace IDs
     inline constexpr const char* uiScale      = "uiScale";
     inline constexpr const char* presetIndex  = "presetIndex";
     inline constexpr const char* stateVersion = "stateVersion";
+    inline constexpr const char* skin         = "skin";
+    inline constexpr const char* labView      = "labView";      // 0 = GR trace, 1 = Loop Lab
+    inline constexpr const char* vuMode       = "vuMode";       // 0 = GR, 1 = Input
+    inline constexpr const char* ccMap        = "ccMap";        // "74=input;75=threshold"
+    inline constexpr const char* activeSlot   = "activeSlot";   // 0 = A, 1 = B
+    inline constexpr const char* loopFile     = "loopFile";
+    inline constexpr const char* loopBars     = "loopBars";     // 0 = Auto, else 1/2/4/8
+    inline constexpr const char* loopStart    = "loopStart";    // locators, as a fraction of the file
+    inline constexpr const char* loopEnd      = "loopEnd";
 }
 
 namespace Tables
@@ -69,6 +84,12 @@ namespace Tables
     inline constexpr std::array<double, 11> holdBeats { 0.0, 1.0 / 16, 1.0 / 8, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0 };
 
     inline const juce::StringArray ratioNames   { "4:1", "8:1", "12:1", "20:1", "All-In" };
+    inline const juce::StringArray ratioButtons { "4:1", "8:1", "12:1", "20:1", "All" };
+    inline const juce::StringArray outTrimNames { "0 dB", "+6 dB", "+12 dB" };
+    inline constexpr std::array<float, 3> outTrimDb { 0.0f, 6.0f, 12.0f };
+    inline const juce::StringArray skinNames    { "Royal Blue", "Graphite", "Emerald" };
+    inline constexpr std::array<int, 5> loopBarChoices { 0, 1, 2, 4, 8 };   // 0 = Auto
+    inline constexpr float defaultThresholdDb = -18.0f;
     inline const juce::StringArray satModeNames { "Warm / Tape", "Tube / Drive", "Hard / Iron" };
     inline const juce::StringArray listenNames  { "Compressed", "Dry", "Delta" };
 

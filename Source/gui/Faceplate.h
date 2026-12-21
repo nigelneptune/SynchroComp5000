@@ -28,11 +28,11 @@ class BpmLcd : public juce::Component
 {
 public:
     void setTheme (const Theme& t) { theme = &t; repaint(); }
-    void setTempo (float newBpm, bool fromHost);
+    void setTempo (float newBpm, int tempoSource);   // 0 internal, 1 host, 2 Loop Lab
     void paint (juce::Graphics&) override;
 
 private:
     const Theme* theme = &Theme::studio();
     float bpm = 120.0f;
-    bool host = false;
+    int source = 0;
 };

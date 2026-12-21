@@ -1,4 +1,5 @@
 #include "Faceplate.h"
+#include "Overlays.h"
 
 using namespace juce;
 
@@ -121,16 +122,8 @@ void Faceplate::paintHeader (Graphics& g)
 {
     const auto& th = *theme;
 
-    // Logo: a planet with a tilted ring
-    const Point<float> lc (90.0f, 46.0f);
-    g.setColour (th.accent.withAlpha (0.9f));
-    g.fillEllipse (Rectangle<float> (24.0f, 24.0f).withCentre (lc));
-    g.setColour (Colours::white.withAlpha (0.55f));
-    g.fillEllipse (Rectangle<float> (8.0f, 8.0f).withCentre (lc.translated (-4.0f, -4.0f)));
-    Path ring;
-    ring.addEllipse (-19.0f, -6.0f, 38.0f, 12.0f);
-    g.setColour (th.ink);
-    g.strokePath (ring, PathStrokeType (1.6f), AffineTransform::rotation (-0.31f).translated (lc.x, lc.y));
+    // Logo: the Neptune emblem, tinted to the active skin
+    drawNeptuneEmblem (g, { 90.0f, 46.0f }, 12.0f, th);
 
     g.setColour (th.ink);
     Fonts::drawTracked (g, "NEPTUNE", { 122.0f, 32.0f, 200.0f, 14.0f }, Fonts::display (12.0f), 0.24f, Justification::centredLeft);
@@ -139,7 +132,7 @@ void Faceplate::paintHeader (Graphics& g)
 
     // Embossed title
     const auto titleArea = Layout::titleArea.toFloat();
-    const auto titleFont = Fonts::display (26.0f);
+    const auto titleFont = Fonts::display (20.0f);
     g.setColour (Colours::black.withAlpha (0.5f));
     Fonts::drawTracked (g, "SYNCHROCOMP 5000", titleArea.translated (0.0f, -1.0f), titleFont, 0.12f, Justification::centred);
     g.setColour (Colours::white.withAlpha (0.3f));
@@ -147,14 +140,12 @@ void Faceplate::paintHeader (Graphics& g)
     g.setColour (th.title);
     Fonts::drawTracked (g, "SYNCHROCOMP 5000", titleArea, titleFont, 0.12f, Justification::centred);
 
-    g.setColour (th.inkDim);
-    Fonts::drawTracked (g, "FEEDBACK FET DYNAMICS  -  TEMPO-LOCKED  -  V0.1.1 BETA",
-                        Rectangle<float> (titleArea.getCentreX() - 240.0f, 58.0f, 480.0f, 12.0f),
-                        Fonts::display (8.0f), 0.2f, Justification::centred);
-
     // Label over the preset LCD
     const auto preset = Layout::presetBox.toFloat();
     Fonts::drawTracked (g, "FACTORY PRESET", { preset.getX() + 2.0f, preset.getY() - 13.0f, preset.getWidth(), 10.0f },
+                        Fonts::display (7.0f), 0.24f, Justification::centredLeft);
+    const auto ab = Layout::abCluster.toFloat();
+    Fonts::drawTracked (g, "COMPARE", { ab.getX() + 2.0f, ab.getY() - 13.0f, ab.getWidth(), 10.0f },
                         Fonts::display (7.0f), 0.24f, Justification::centredLeft);
 }
 
@@ -194,12 +185,12 @@ void Faceplate::paintPanel (Graphics& g, Rectangle<int> area, const String& titl
 
 // ---------------------------------------------------------------- BPM LCD
 
-void BpmLcd::setTempo (float newBpm, bool fromHost)
+void BpmLcd::setTempo (float newBpm, int newSource)
 {
-    if (std::abs (newBpm - bpm) > 0.005f || fromHost != host)
+    if (std::abs (newBpm - bpm) > 0.005f || newSource != source)
     {
         bpm = newBpm;
-        host = fromHost;
+        source = newSource;
         repaint();
     }
 }
@@ -218,5 +209,5 @@ void BpmLcd::paint (Graphics& g)
 
     g.setColour (theme->inkDim);
     g.setFont (Fonts::mono (9.5f));
-    g.drawText (host ? "BPM - HOST SYNC" : "BPM - NO HOST", r.reduced (10.0f, 4.0f).withTrimmedTop (24.0f), Justification::centredRight, false);
+    g.drawText (source == 2 ? "BPM - LOOP LAB" : source == 1 ? "BPM - HOST SYNC" : "BPM - NO HOST", r.reduced (10.0f, 4.0f).withTrimmedTop (24.0f), Justification::centredRight, false);
 }
